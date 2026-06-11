@@ -1,0 +1,569 @@
+
+
+
+R213 — Mathématiques du Signal
+
+FICHE COMPLÈTE
+TD3 — Suites en Python   |   TD4 — Équations aux Différences
+
+
+Codes Python commentés • Théorie • Exercices résolus
+
+
+IUT de Colmar — BUT R&T
+
+
+ 
+TD3 — Les Suites en Python
+Ce TD montre comment utiliser les suites mathématiques pour résoudre des problèmes concrets : crédits, placements, dimensions mécaniques.
+
+Rappels théoriques
+Suite arithmétique
+Chaque terme s'obtient en ajoutant une constante r (raison) au terme précédent.
+u(n) = u(0) + n × r
+Exemple : 2, 5, 8, 11, ...  → raison r = 3
+
+Suite géométrique
+Chaque terme s'obtient en multipliant par une constante q (raison) le terme précédent.
+u(n) = u(0) × q^n
+Exemple : 1, 2, 4, 8, ...  → raison q = 2
+
+Suite récurrente
+u(n+1) dépend de u(n). Il faut une valeur initiale (condition initiale) pour démarrer.
+u(n+1) = f( u(n) )
+
+
+
+Exercice 1 — Tableau d'amortissement d'un crédit
+Principe du crédit immobilier
+Chaque mois, la mensualité M se décompose en :
+•	Intérêts du mois = Capital restant × taux mensuel
+•	Capital remboursé = M – Intérêts du mois
+•	Capital restant (n+1) = Capital restant (n) – Capital remboursé
+
+Formule de la mensualité :
+M = C × tm / (1 – (1 + tm)^(-N))
+Avec : C = capital emprunté, tm = taux mensuel = taux annuel / 12, N = nombre de mois
+
+Code Python — Exercice 1
+💡 Chaque ligne de code est commentée pour comprendre le rôle de chaque instruction.
+
+# ============================================================
+# EXERCICE 1 : Tableau d'amortissement d'un crédit immobilier
+# ============================================================
+
+# --- Saisie des données utilisateur ---
+capital   = float(input('Entrer le montant du prêt ou crédit: '))
+taux_an   = float(input('Entrer le taux annuel en %: ')) / 100  # on divise par 100 pour avoir le vrai %
+nb_annees = int(input('Entrer le nombre d années: '))
+
+# --- Calcul des paramètres de base ---
+taux_mois = taux_an / 12           # taux mensuel = taux annuel divisé par 12
+N         = nb_annees * 12         # nombre total de mensualités
+
+# --- Calcul de la mensualité fixe (formule mathématique) ---
+# Formule : M = C * tm / (1 - (1+tm)^(-N))
+mensualite = capital * taux_mois / (1 - (1 + taux_mois) ** (-N))
+
+# --- Affichage des résultats globaux ---
+total_rembourse  = mensualite * N                    # total versé sur toute la durée
+total_interets   = total_rembourse - capital         # intérêts = total versé - capital de départ
+print(f'La mensualité avec intérêts est de {mensualite:.2f} euros')
+print(f'Le montant des intérêts remboursés sont de {total_interets:.2f} euros')
+print(f'Le taux mensuel est de {taux_mois:.4f}')
+
+# --- Construction du tableau d'amortissement ---
+print('\nTableau d amortissement:')
+print('Mois - Mensualité - Intérêts - Capital remboursé - Capital restant - Intérêts cumulés')
+
+capital_restant   = capital    # on part du capital initial
+interets_cumules  = 0          # compteur d'intérêts versés au fil des mois
+
+for mois in range(1, N + 1):  # on boucle sur chaque mois, de 1 à N
+    interets_mois      = capital_restant * taux_mois       # intérêts de ce mois
+    capital_rembourse  = mensualite - interets_mois        # part de capital dans la mensualité
+    capital_restant   -= capital_rembourse                  # on diminue le capital restant
+    interets_cumules  += interets_mois                     # on cumule les intérêts payés
+
+    # Affichage formaté sur une ligne pour chaque mois
+    print(f'{mois:3} - {mensualite:.1f} - {interets_mois:.1f} - {capital_rembourse:.1f}'
+          f' - {capital_restant:.1f} - {interets_cumules:.2f}')
+
+💡 Pour 20 000€ à 3% sur 6 ans, la mensualité est ~303.87€ et les intérêts totaux ~1878.89€.
+
+
+
+Exercice 2 — Calcul des intérêts sur un placement
+Principe du placement avec versements mensuels
+Chaque mois (ou chaque an selon la fréquence), le capital grossit de :
+•	Les intérêts calculés sur le capital actuel
+•	Le versement mensuel ajouté
+
+Suite récurrente :
+C(n+1) = C(n) × (1 + taux) + versement
+
+Code Python — Question 1 : intérêts annuels
+# ============================================================
+# EXERCICE 2 - Q1 : Intérêts calculés une fois par AN
+# ============================================================
+
+# --- Saisie des données ---
+capital_depart  = float(input('Entrer le placement de départ: '))
+versement_mens  = float(input('Entrer le montant du versement mensuel: '))
+taux_annuel     = float(input('Entrer le taux annuel en %: ')) / 100
+nb_annees       = int(input('Entrer le nombre d années: '))
+
+# --- Initialisation ---
+capital = capital_depart    # on part du capital initial
+
+# --- Boucle sur chaque ANNÉE ---
+for annee in range(1, nb_annees + 1):
+    # Chaque mois de l'année, on ajoute le versement (mais pas encore les intérêts)
+    for mois in range(1, 13):
+        capital += versement_mens     # on verse chaque mois
+
+    # À la fin de l'année, on ajoute les intérêts sur le capital total
+    capital += capital * taux_annuel
+
+# --- Calcul du capital sans intérêts (pour comparaison) ---
+capital_sans_interets = capital_depart + versement_mens * 12 * nb_annees
+interets_gagnes       = capital - capital_sans_interets
+
+# --- Affichage ---
+print(f'Le capital acquis avec intérêts est de {capital:.2f} euros')
+print(f'Les intérêts gagnés au taux annuel de {taux_annuel*100} % sont de {interets_gagnes:.2f} euros')
+print(f'Sans placement avec intérêts le capital acquis serait de {capital_sans_interets:.2f} euros')
+
+Code Python — Question 2 : intérêts mensuels
+# ============================================================
+# EXERCICE 2 - Q2 : Intérêts calculés une fois par MOIS
+# ============================================================
+
+# --- Saisie des données ---
+capital_depart  = float(input('Entrer le placement de départ: '))
+versement_mens  = float(input('Entrer le montant du versement mensuel: '))
+taux_annuel     = float(input('Entrer le taux annuel en %: ')) / 100
+nb_annees       = int(input('Entrer le nombre d années: '))
+
+# --- Paramètres ---
+taux_mois = taux_annuel / 12   # on divise le taux annuel par 12 pour avoir le taux mensuel
+N         = nb_annees * 12     # nombre total de mois
+
+# --- Initialisation ---
+capital = capital_depart
+
+# --- Boucle sur chaque MOIS ---
+for mois in range(1, N + 1):
+    capital += versement_mens          # on ajoute le versement du mois
+    capital += capital * taux_mois     # on ajoute les intérêts du mois (calculés sur le capital du moment)
+
+# --- Calcul du capital sans intérêts ---
+capital_sans_interets = capital_depart + versement_mens * N
+interets_gagnes       = capital - capital_sans_interets
+
+# --- Affichage ---
+print(f'Le capital acquis avec intérêts est de {capital:.2f} euros')
+print(f'Les intérêts gagnés au taux annuel de {taux_annuel*100} % sont de {interets_gagnes:.2f} euros')
+print(f'Sans placement avec intérêts le capital acquis serait de {capital_sans_interets:.2f} euros')
+
+⚠️  Intérêts mensuels → légèrement MOINS que annuels ici car on verse d'abord puis on capitalise. Résultat ~5107€ vs 5151€ par an.
+
+
+
+Exercice 3 — Volet roulant : calcul du diamètre
+Données du problème
+Paramètre	Valeur
+Diamètre de l'axe	60 mm (nouveau) / 40 mm (ancien)
+Longueur tablier (fermé)	2 400 mm
+Largeur d'une lame (fermé)	36 mm
+Largeur d'une lame (déployé)	40 mm
+Épaisseur d'une lame (l)	7.5 mm
+Augmentation épaisseur enroulée	+1.5 mm par tour
+Caisson intérieur	250 × 200 mm
+
+Raisonnement mathématique
+1.	Nb lames = 2400 / 36 = 66.67 → 67 lames entières (arrondi supérieur)
+2.	Longueur à enrouler = 67 × 40 mm = 2680 mm (lames étirées une fois déployées)
+3.	Suite arithmétique du diamètre : d(n) = d_axe + n × (2 × épaisseur_enroulée)
+   → d(n) = 60 + n × (2 × (7.5 + 1.5)) = 60 + n × 18   [en mm]
+4.	Circonférence du tour n : c(n) = π × d(n)
+5.	Longueur cumulée L(n) = somme des circonférences c(1) + c(2) + ... + c(n)
+
+Code Python — Exercice 3 complet
+# ============================================================
+# EXERCICE 3 : Diamètre d'un volet roulant lors de l'enroulement
+# ============================================================
+import math   # on importe math pour utiliser math.pi (la valeur de π)
+
+# --- Données fixes du problème ---
+long_tablier    = 2400     # longueur du tablier fermé en mm
+lame_fermee     = 36       # largeur d'une lame lorsque le volet est fermé (mm)
+lame_deployee   = 40       # largeur d'une lame lorsque le volet est déployé (mm)
+ep_lame         = 7.5      # épaisseur d'une lame en mm
+aug_ep          = 1.5      # augmentation d'épaisseur lors de l'enroulement (mm)
+d_axe           = 60       # diamètre de l'axe en mm
+extra_tours     = 2        # tours supplémentaires pour attaches (question 6)
+
+# --- Question 1 : Nombre de lames entières ---
+import math as m
+nb_lames = m.ceil(long_tablier / lame_fermee)   # ceil = arrondi supérieur
+print(f'Nombre de lames entières : {nb_lames}')
+
+# --- Question 2 : Longueur à enrouler ---
+# En position déployée, les lames sont étirées → on utilise lame_deployee
+long_a_enrouler = nb_lames * lame_deployee
+print(f'Longueur à enrouler : {long_a_enrouler} mm')
+
+# --- Question 3 et 4 : Suite du diamètre + circonférence ---
+# L'épaisseur totale par couche = épaisseur lame + augmentation due à la courbure
+ep_totale = ep_lame + aug_ep    # = 7.5 + 1.5 = 9 mm par couche
+# Chaque tour ajoute 2 × ep_totale au diamètre (une couche de chaque côté)
+# d(n) = d_axe + n × (2 × ep_totale)
+
+# --- Question 5 : Calcul de la longueur cumulée tour par tour ---
+print('\nCalcul de la longueur L pour chaque tour:')
+
+long_enroulee  = 0     # longueur cumulée, on part de 0
+nb_tours       = 0     # compteur de tours
+
+# On tourne tant que la longueur enroulée n'atteint pas la longueur cible
+while long_enroulee < long_a_enrouler:
+    nb_tours += 1                                    # on passe au tour suivant
+    d_n = d_axe + nb_tours * (2 * ep_totale)        # diamètre au tour n
+    c_n = math.pi * d_n                              # circonférence du tour n
+    long_enroulee += c_n                             # on ajoute cette circonférence
+    print(f'Tour: {nb_tours:2} - Diamètre [mm]: {d_n:.1f} - Longueur enroulée [mm]: {long_enroulee:.0f}')
+
+print(f'\n→ Longueur cible : {long_a_enrouler} mm atteinte en {nb_tours} tours')
+
+# Diamètre final du rouleau
+d_final = d_axe + nb_tours * (2 * ep_totale)
+print(f'Diamètre final du rouleau : {d_final} mm')
+
+# --- Vérification que ça rentre dans le caisson (250×200 mm) ---
+caisson_hauteur = 200
+if d_final < caisson_hauteur:
+    print('OK : le volet rentre dans le caisson !')
+else:
+    print('PROBLÈME : le volet NE rentre PAS dans le caisson !')
+
+# --- Question 6 : Avec 2 tours supplémentaires pour les attaches ---
+print('\n--- Question 6 : avec 2 tours supplémentaires ---')
+long_supplementaire = 0
+for t in range(1, extra_tours + 1):
+    d_supp = d_axe + t * (2 * ep_totale)            # diamètre des 2 premiers tours
+    long_supplementaire += math.pi * d_supp         # leur longueur
+
+# La nouvelle longueur à enrouler est PLUS GRANDE (on doit aussi enrouler ces 2 tours)
+long_totale = long_a_enrouler + long_supplementaire
+print(f'Longueur totale à enrouler avec attaches : {long_totale:.1f} mm')
+
+# On recalcule le nombre de tours nécessaires
+long_cumul = 0
+nb_tours_final = 0
+while long_cumul < long_totale:
+    nb_tours_final += 1
+    d_n = d_axe + nb_tours_final * (2 * ep_totale)
+    long_cumul += math.pi * d_n
+
+d_final2 = d_axe + nb_tours_final * (2 * ep_totale)
+print(f'Diamètre final avec attaches : {d_final2} mm')
+if d_final2 < caisson_hauteur:
+    print('CONCLUSION : Le volet rentre dans le caisson avec le nouvel axe de 60mm.')
+else:
+    print('CONCLUSION : Le volet ne rentre PAS dans le caisson.')
+
+Conclusion attendue : avec d_axe = 60 mm et ~10-11 tours, le diamètre final reste < 200 mm → le volet rentre bien dans le caisson 250×200 mm.
+
+ 
+TD4 — Équations aux Différences
+L'équation aux différences est la version numérique (discrète) de l'équation différentielle. Elle permet d'implémenter des filtres numériques.
+
+Rappels théoriques essentiels
+Signal continu vs signal discret
+•	Signal continu x(t) : défini pour toutes les valeurs du temps
+•	Signal discret x(nTe) : uniquement aux instants nTe (n entier, Te = période d'échantillonnage)
+•	Fe = 1/Te = fréquence d'échantillonnage
+
+De l'équation différentielle à l'équation aux différences
+On remplace la dérivée par une approximation numérique (Euler forward) :
+dx/dt  ≈  (x(n+1) - x(n)) / Te    ou    (x(n) - x(n-1)) / Te
+Pour un filtre RC passe-bas, l'équation différentielle est :
+RC × dVs/dt + Vs(t) = Ve(t)
+En discrétisant avec (Vs(n) - Vs(n-1)) / Te pour la dérivée :
+RC × (Vs(n) - Vs(n-1)) / Te + Vs(n) = Ve(n)
+On isole Vs(n) :
+Vs(n) = [Te/(RC+Te)] × Ve(n) + [RC/(RC+Te)] × Vs(n-1)
+
+On pose a = Te/(RC+Te)   et   (1-a) = RC/(RC+Te), ce qui donne :
+Vs(n) = a × Ve(n) + (1-a) × Vs(n-1)    ← Équation aux différences du filtre RC
+
+Types de filtres numériques
+Type	RIF (FIR)	RII (IIR)
+Signification	Réponse Impulsionnelle Finie	Réponse Impulsionnelle Infinie
+Utilise	Entrées retardées seulement	Entrées ET sorties retardées
+Formule	y(n) = Σ bk × x(n-k)	y(n) = Σ bk×x(n-k) – Σ ak×y(n-k)
+Exemple	Écho, salle de concert	Passe-bas RC, égaliseur audio
+Stabilité	Toujours stable	Peut être instable
+
+Exercice 1 — Filtre passe-bas RC → équation aux différences
+Q1 — Équation différentielle du circuit RC
+Le circuit RC passe-bas (Ve en entrée, Vs aux bornes de C) donne :
+RC × dVs/dt + Vs(t) = Ve(t)
+
+Q2 — Réponse à un échelon d'amplitude E
+Pour Ve(t) = E × u(t) (échelon), avec Vs(0) = 0 :
+Vs(t) = E × (1 – e^(–t/τ))    avec τ = RC
+💡 τ = RC est la constante de temps : après 5τ, le condensateur est chargé à ~99%.
+
+Q3 — Substitution : équation aux différences
+On discrétise avec Euler arrière : dVs/dt ≈ (Vs(n) – Vs(n-1)) / Te
+On injecte dans l'équation différentielle :
+RC × (Vs(n) – Vs(n-1)) / Te + Vs(n) = Ve(n)
+On regroupe Vs(n) :
+Vs(n) × (RC/Te + 1) = Ve(n) + (RC/Te) × Vs(n-1)
+On divise par (RC/Te + 1). En posant a = Te / (RC + Te) :
+Vs(n) = a × Ve(n)  +  (1 – a) × Vs(n–1)
+
+Interprétation : la sortie actuelle est une moyenne pondérée entre l'entrée et la sortie précédente. C'est un filtre RII d'ordre 1.
+
+Q4/Q5 — Code MATLAB (pour info) et équivalent Python
+Le TD demande MATLAB, mais voici l'équivalent Python pour comprendre :
+# ============================================================
+# EXERCICE 1 TD4 : Filtre passe-bas RC discret
+# ============================================================
+import numpy as np
+import matplotlib.pyplot as plt
+
+# --- Paramètres ---
+RC  = 1e-3    # constante de temps RC = 1 ms
+E   = 1.0     # amplitude de l'échelon en entrée
+Te  = 0.2e-3  # période d'échantillonnage = 0.2 ms
+
+# --- Coefficient du filtre ---
+a = Te / (RC + Te)    # coefficient entre 0 et 1
+print(f'Coefficient a = {a:.4f}')
+
+# --- Nombre de points à calculer ---
+N = int(10 * RC / Te)   # on simule 10 constantes de temps
+n = np.arange(0, N)     # indices discrets 0, 1, 2, ..., N-1
+t = n * Te              # temps correspondant
+
+# --- Calcul de la réponse par l'équation aux différences ---
+Vs_discret = np.zeros(N)   # tableau de sortie initialisé à 0
+Ve = E * np.ones(N)        # signal d'entrée : échelon de valeur E
+
+for i in range(1, N):   # on commence à i=1 car on a besoin de Vs[i-1]
+    # Équation aux différences : Vs(n) = a*Ve(n) + (1-a)*Vs(n-1)
+    Vs_discret[i] = a * Ve[i] + (1 - a) * Vs_discret[i - 1]
+
+# --- Solution analytique continue (pour comparaison) ---
+t_continu = np.linspace(0, N * Te, 1000)  # 1000 points du temps continu
+Vs_continu = E * (1 - np.exp(-t_continu / RC))  # formule exp exacte
+
+# --- Tracé ---
+plt.figure(figsize=(10, 5))
+plt.plot(t_continu * 1000, Vs_continu, 'b-', label='Vs(t) continu')
+plt.stem(t * 1000, Vs_discret, 'r', markerfmt='ro', label='Vs(nTe) discret')
+plt.xlabel('Temps (ms)')
+plt.ylabel('Tension (V)')
+plt.title(f'Réponse RC : Te={Te*1e3}ms, RC={RC*1e3}ms')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# --- Question 6 : Valeur moyenne d'un signal carré ---
+# Pour calculer une valeur moyenne on applique le filtre sur de nombreuses périodes
+# La sortie converge vers la valeur moyenne du signal d'entrée
+
+# Signal carré : 1V pendant une demi-période, 0V pendant l'autre
+T_carre = 20   # période du carré en nombre d'échantillons
+N2 = 500       # nombre total d'échantillons
+Ve2 = np.zeros(N2)
+for i in range(N2):
+    if (i % T_carre) < (T_carre // 2):  # si on est dans la première moitié
+        Ve2[i] = 1.0   # premier demi-cycle = 1V
+    else:
+        Ve2[i] = 0.0   # second demi-cycle = 0V
+
+Vs2 = np.zeros(N2)
+for i in range(1, N2):
+    Vs2[i] = a * Ve2[i] + (1 - a) * Vs2[i - 1]
+
+# La sortie Vs2 tend vers 0.5V = valeur moyenne du carré 0V/1V
+print(f'Valeur finale (≈ valeur moyenne) : {Vs2[-1]:.3f} V')
+
+
+
+Exercice 2 — Oscillateur numérique (Transformée en Z)
+Rappel : Transformée en Z
+La transformée en Z est aux signaux discrets ce que la transformée de Laplace est aux signaux continus.
+•	z^(-1) correspond à un retard d'un échantillon : X(z) × z^(-1) ↔ x(n-1)
+•	z^(-2) correspond à un retard de deux échantillons : x(n-2)
+
+Règle de passage Z → équation aux différences :
+Si H(z) = Y(z)/X(z), on multiplie en croix et on applique la transformée inverse
+
+Équation aux différences de l'oscillateur sinusoïdal
+La transformée en Z d'un sinus échantillonné est :
+H(z) = z^(-1) × sin(θ) / (1 – 2cos(θ)×z^(-1) + z^(-2))
+On pose Y(z) = H(z) × X(z) (avec X(z) = impulsion unitaire au démarrage).
+En multipliant les deux membres par le dénominateur :
+Y(z) × (1 – 2cos(θ)z^(-1) + z^(-2)) = sin(θ) × X(z) × z^(-1)
+On applique la transformée inverse (z^(-k) → retard k) :
+y(n) – 2cos(θ)×y(n-1) + y(n-2) = sin(θ)×x(n-1)
+Ce qui donne l'équation aux différences (filtre RII ordre 2) :
+y(n) = 2cos(θ)×y(n–1) – y(n–2) + sin(θ)×x(n–1)
+
+Application : f = 400 Hz, fe = 8000 Hz
+θ = 2π × f / fe = 2π × 400 / 8000 = π/10 ≈ 0.3142 rad
+2cos(θ) ≈ 2 × cos(0.3142) ≈ 1.9021
+sin(θ) ≈ sin(0.3142) ≈ 0.3090
+
+L'équation aux différences devient :
+y(n) = 1.9021 × y(n–1) – y(n–2) + 0.3090 × x(n–1)
+
+Code Python — Oscillateur sinusoïdal
+# ============================================================
+# EXERCICE 2 TD4 : Oscillateur sinusoïdal par équation aux différences
+# ============================================================
+import numpy as np
+import matplotlib.pyplot as plt
+
+# --- Paramètres ---
+f  = 400    # fréquence du signal à générer (Hz)
+fe = 8000   # fréquence d'échantillonnage (Hz)
+Te = 1/fe   # période d'échantillonnage
+N  = 200    # nombre d'échantillons à calculer
+
+# --- Calcul de la pulsation normalisée θ ---
+theta = 2 * np.pi * f / fe    # θ = 2π × f/fe
+
+# --- Coefficients du filtre ---
+A = 2 * np.cos(theta)   # coefficient de y(n-1) dans l'équation récurrente
+B = np.sin(theta)       # coefficient du terme source (impulsion initiale)
+print(f'θ = {theta:.4f} rad')
+print(f'2cos(θ) = {A:.4f}')
+print(f'sin(θ)  = {B:.4f}')
+
+# --- Initialisation des tableaux ---
+y = np.zeros(N)   # sortie du filtre (le signal sinusoïdal) initialisé à 0
+x = np.zeros(N)   # entrée : une impulsion unitaire au premier échantillon
+x[0] = 1          # impulsion en n=0 (dirac discret)
+
+# --- Calcul par l'équation aux différences ---
+# y(n) = 2cos(θ)×y(n-1) – y(n-2) + sin(θ)×x(n-1)
+for n in range(2, N):    # on commence à n=2 pour avoir y(n-1) et y(n-2)
+    y[n] = A * y[n-1] - y[n-2] + B * x[n-1]
+
+# --- Vérification avec np.sin pour comparer ---
+n_arr     = np.arange(N)                       # indices n = 0, 1, 2, ...
+sin_exact = np.sin(theta * n_arr)              # sinus théorique exact
+
+# --- Tracé ---
+temps = n_arr * Te * 1000   # temps en millisecondes
+plt.figure(figsize=(12, 5))
+plt.plot(temps, y, 'b-o', markersize=3, label='Oscillateur (équa. aux différences)')
+plt.plot(temps, sin_exact, 'r--', alpha=0.6, label='sin(θn) théorique')
+plt.xlabel('Temps (ms)')
+plt.ylabel('Amplitude')
+plt.title(f'Oscillateur numérique — f={f}Hz, fe={fe}Hz')
+plt.legend()
+plt.grid(True)
+plt.show()
+
+print('Les deux courbes doivent se superposer → le filtre génère bien un sinus !')
+
+💡 L'oscillateur n'a pas besoin d'entrée continue : une seule impulsion x[0]=1 suffit pour démarrer le sinus. C'est la magie du filtre récursif !
+
+
+
+Exercice 3 — Filtre RIF : Salle de concert PORI
+Principe du filtrage RIF par réponse impulsionnelle
+Pour reproduire l'acoustique d'une salle, on convolutionne le signal audio avec la Réponse Impulsionnelle (RI) de la salle :
+y(n) = Σ h(k) × x(n–k)   pour k = 0, 1, ..., L-1
+Où h(k) est la réponse impulsionnelle mesurée dans la salle (fichier .wav), x(n) est le signal audio source, y(n) est le signal « comme si on était dans la salle ».
+
+Code Python équivalent MATLAB — Exercice 3
+# ============================================================
+# EXERCICE 3 TD4 : Filtrage RIF — Effet salle de concert
+# (Équivalent Python de la démarche MATLAB du TD)
+# ============================================================
+import numpy as np
+from scipy.io import wavfile       # pour lire/écrire des fichiers WAV
+from scipy.signal import resample  # pour changer la fréquence d'échantillonnage
+
+# --- Étape 1 : Charger la réponse impulsionnelle de la salle ---
+# (fichier s1_r3_o.wav téléchargé sur le site du labo acoustique)
+fe_ri, ri = wavfile.read('s1_r3_o.wav')  # fe_ri = fréquence, ri = données audio
+print(f'RI — Fréquence : {fe_ri} Hz, Durée : {len(ri)/fe_ri:.2f} s, Canaux : {ri.shape}')
+
+# La RI est stéréo : ri[:,0] = canal gauche, ri[:,1] = canal droit
+ri_gauche = ri[:, 0].astype(float)   # canal gauche, converti en float
+ri_droite = ri[:, 1].astype(float)   # canal droit, converti en float
+
+# --- Étape 2 : Charger le signal audio source ---
+fe_audio, audio = wavfile.read('musique.wav')  # votre fichier musique
+print(f'Audio — Fréquence : {fe_audio} Hz')
+
+# --- Étape 3 : Rééchantillonnage si nécessaire ---
+# La RI est peut-être à 48000 Hz, l'audio à 44100 Hz → il faut les harmoniser
+if fe_ri != fe_audio:
+    # On rééchantillonne la RI à la fréquence de l'audio
+    n_nouveau = int(len(ri_gauche) * fe_audio / fe_ri)  # nouveau nombre d'échantillons
+    ri_gauche = resample(ri_gauche, n_nouveau)
+    ri_droite = resample(ri_droite, n_nouveau)
+    print(f'RI rééchantillonnée à {fe_audio} Hz')
+
+# --- Étape 4 : Normalisation de la RI ---
+# On normalise pour éviter la saturation (clipping)
+ri_gauche /= np.max(np.abs(ri_gauche))  # valeurs entre -1 et 1
+ri_droite /= np.max(np.abs(ri_droite))
+
+# --- Étape 5 : Si l'audio est mono, le dupliquer en stéréo ---
+if audio.ndim == 1:              # ndim == 1 signifie mono (1 seule dimension)
+    audio_g = audio.astype(float)
+    audio_d = audio.astype(float)
+else:                            # stéréo : 2 canaux
+    audio_g = audio[:, 0].astype(float)
+    audio_d = audio[:, 1].astype(float)
+
+# --- Étape 6 : Convolution = application du filtre RIF ---
+# np.convolve effectue la sommation y(n) = Σ h(k)×x(n-k)
+sortie_g = np.convolve(audio_g, ri_gauche)  # canal gauche
+sortie_d = np.convolve(audio_d, ri_droite)  # canal droit
+print('Convolution effectuée !')
+
+# --- Étape 7 : Normalisation de la sortie ---
+# Après convolution les valeurs peuvent dépasser ±1, on normalise
+maxi = max(np.max(np.abs(sortie_g)), np.max(np.abs(sortie_d)))
+sortie_g = sortie_g / maxi * 0.9   # 0.9 pour garder une marge de sécurité
+sortie_d = sortie_d / maxi * 0.9
+
+# --- Étape 8 : Assemblage stéréo ---
+sortie = np.column_stack((sortie_g, sortie_d))  # combine les 2 canaux
+
+# --- Étape 9 : Conversion en int16 pour sauvegarde WAV ---
+sortie_int16 = (sortie * 32767).astype(np.int16)  # WAV 16 bits
+
+# --- Étape 10 : Sauvegarde ---
+wavfile.write('musique_salle_concert.wav', fe_audio, sortie_int16)
+print('Fichier sauvegardé : musique_salle_concert.wav')
+print('Ouvrir ce fichier avec VLC ou Windows Media Player pour écouter le résultat !')
+
+💡 Pour écouter directement en Python : from scipy.io.wavfile import write / import sounddevice as sd  →  sd.play(sortie_int16, fe_audio)
+
+
+
+Récapitulatif — Méthode de résolution
+
+Étape	Ce qu'on fait
+1. Équation différentielle	Écrire l'équation physique continue (loi des mailles, loi des noeuds...)
+2. Discrétisation	Remplacer dVs/dt par (Vs(n)–Vs(n-1))/Te (Euler) pour obtenir l'équ. aux différences
+3. Identifier les coefficients	Isoler y(n) pour trouver les coefficients du filtre (a, b)
+4. Transformer en Z (si besoin)	Remplacer z^(-k) par retard d'ordre k pour aller de H(z) à l'équation aux différences
+5. Implémenter	Boucle for en Python/MATLAB : y[n] = a*x[n] + b*y[n-1] + ...
+6. Vérifier	Comparer avec la solution analytique continue → les courbes doivent coïncider
+
+
+Bonne chance ! — R213 IUT de Colmar
